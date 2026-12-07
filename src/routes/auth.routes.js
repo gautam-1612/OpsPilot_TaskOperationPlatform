@@ -1,8 +1,9 @@
 import {Router} from 'express';
 import validator from 'validator';
-import { loginUser, registerUser } from '../services/auth.service.js';
+import { loginUser, loginWithGoogle, registerUser, startGoogleLogin } from '../services/auth.service.js';
 import { AppError } from '../errors/AppError.js';
 import { authenticate } from '../middlewares/auth.js';
+import { tryCatch } from 'bullmq';
 
 export const authRouter = Router();
 
@@ -54,4 +55,27 @@ authRouter.post('/login', async(req, res, next) => {
 
 authRouter.get('/me', authenticate, (req, res, next) => {
     res.status(200).json({success: true});
+})
+
+
+// /api/auth/google
+
+authRouter.get('/google', (req, res, next) => {
+    const googleAuthUrl = startGoogleLogin();
+    res.redirect(googleAuthUrl);
+})
+
+authRouter.get('/google/callback', async(req, res, next) => {
+    try {
+        const code = req.query.code;
+        const accessToken = await loginWithGoogle(code)
+
+        res.status(200).json({
+            success: true,
+            data: {accessToken}
+        })
+        
+    } catch (error) {
+        next(error)
+    }
 })

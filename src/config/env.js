@@ -17,5 +17,12 @@ export const env = {
     logLevel: process.env.LOG_LEVEL ?? "info",
     databaseUrl:  checkReqEnvVaribales("DATABASE_URL"),
     jwtAccessSecret : checkReqEnvVaribales('JWT_SECRET'),
-    jwtAccessExpiresIn: checkReqEnvVaribales('JWT_ACCESS_EXPIRES_IN')
+    jwtAccessExpiresIn: checkReqEnvVaribales('JWT_ACCESS_EXPIRES_IN'),
+    cloudinaryCloudName:checkReqEnvVaribales('CLOUDINARY_CLOUD_NAME'),
+    cloudinaryApiKey:checkReqEnvVaribales('CLOUDINARY_API_KEY'),
+    cloudinaryApiSecret:checkReqEnvVaribales('CLOUDINARY_API_SECRET'),
+    redisUrl:checkReqEnvVaribales('REDIS_URL'),
+    googleClientId:checkReqEnvVaribales('GOOGLE_CLIENT_ID'),
+    googleClientSecret:checkReqEnvVaribales('GOOGLE_CLIENT_SECRET'),
+    googleCallbackUrl:checkReqEnvVaribales('GOOOGLE_CALLBACK_URL')
 };  
