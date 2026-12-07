@@ -1,46 +1,142 @@
-docker compose up -d  
+# 🚀 OpsPilot
 
--- to run docker-compose.yml in detached mode
+**A backend platform for managing operational workflows, users, and administrative resources, built with a focus on performance, scalability, and reliable background processing.**
 
-Detached mode means running a container in the background, without keeping your terminal attached to its output.
+OpsPilot is a Node.js backend application that combines authentication, task management, administrative operations, and cloud-based resource management with modern backend technologies.
 
-=== userRole
-gautambhushan5@gmail.com
-abcdef - password
+## ✨ Features
 
-=== adminRole
-john@gmail.com
-abcdef
+- **Authentication & Authorization** – JWT-based authentication, email/password login, Google OAuth 2.0 integration, and role-based access control.
+- **User Management** – User registration, login, profile management, and role-based permissions.
+- **Task Management** – Backend APIs for managing operational tasks.
+- **Banner Management** – Upload and delete banner images using Cloudinary and Multer.
+- **Redis Caching** – Cache frequently accessed data to reduce database queries and improve response times.
+- **Rate Limiting** – Redis-backed API rate limiting to prevent excessive requests.
+- **Background Jobs** – BullMQ workers for asynchronous processing of Cloudinary image deletion.
+- **Database Migrations** – Structured PostgreSQL schema management with migration tracking and transaction handling.
 
+## 🛠️ Tech Stack
 
-CLOUDINARY ==========
+| Category | Technologies |
+|---|---|
+| Runtime | Node.js |
+| Backend | Express.js |
+| Database | PostgreSQL |
+| Caching | Redis |
+| Background Jobs | BullMQ |
+| Authentication | JWT, Google OAuth 2.0 |
+| Cloud Storage | Cloudinary |
+| File Uploads | Multer |
+| Containerization | Docker, Docker Compose |
 
-1.Pick the file and send multipart/form-data:
-   A user or admin selects an image file (for example, in an <input type="file" name="image" /> or Postman/curl form field named image) and submits a POST request to /api/admin/banners with Content-Type: multipart/form-data and an auth token.
+## ⚡ Performance
 
-2.Run auth, admin, and Multer middleware:
-  Express runs authenticate and requireAdmin first. Next, uploadSingleBannerImage (multer(...).single("image")) checks the size limit (10MB) and fileFilter (mimetype). If valid, Multer puts the file bytes in RAM as req.file.buffer and calls next().
+Redis caching was introduced for frequently accessed banner data to reduce repeated database queries.
 
-3.Validate req.file in the route handler:
-  Inside router.post("/"), check that req.file exists (for example, if no file was sent). Pass req.file.buffer and any extra fields (such as req.body.title or options) into createAdminBannerService(...).
+| Operation | Observed Response Time |
+|---|---:|
+| PostgreSQL | 80–90 ms |
+| Redis Cache | ~8 ms |
 
-4.Upload the Buffer to Cloudinary:
-  Inside createAdminBannerService, call uploadBannerImageToCloudinary(buffer, { folder: "banners" }). It configures Cloudinary, opens cloudinary.uploader.upload_stream(...) wrapped in a Promise, calls uploadStream.end(buffer) once, and waits for Cloudinary to finish processing the image.
+Approximately 10x faster response time for the observed cached operation.
 
-5.Receive Cloudinary's upload result:
-  When upload succeeds, Cloudinary passes result to the stream callback. Key fields you use:secure_url: https:// CDN URL for displaying the image.public_id: Cloudinary asset ID (such as banners/abc123) used later to replace or delete the image (cloudinary.uploader.destroy).Extra metadata Cloudinary also returns: width, height, format, bytes, version, and asset_id.
-  
-6.Save the banner record in your database:
-  Insert a new banner row/document in your database storing the fields your app needs—typically imageUrl: secure_url, publicId: public_id, plus business fields like title, linkUrl, isActive, or createdBy. Store publicId alongside imageUrl so you can delete the old Cloudinary file if the banner is updated or removed.
-  
-7.Return HTTP 201 JSON to the client:
-  Send back the created record with status 201 Created:JSON{
-  "success": true,
-  "data": {
-    "banner": {
-      "id": "bnr_123",
-      "imageUrl": "https://res.cloudinary.com/.../banners/abc123.jpg",
-      "publicId": "banners/abc123"
-    }
-  }
-}
+*Measurements are based on local development observations, not formal benchmarks.*
+
+## 🏗️ Project Architecture
+
+The application follows a layered architecture to separate responsibilities and improve maintainability.
+
+```text
+src/
+├── config/
+├── controllers/
+├── services/
+├── repositories/
+├── routes/
+├── middlewares/
+├── lib/
+└── workers/
+```
+
+- **Routes:** API endpoint definitions.
+- **Controllers:** Handle HTTP requests and responses.
+- **Services:** Contain application and business logic.
+- **Repositories:** Handle database operations.
+- **Middlewares:** Authentication, authorization, and request processing.
+- **Workers:** Handle asynchronous background jobs.
+- **Lib:** Shared integrations and utilities.
+
+## 🔄 Background Processing
+
+BullMQ and Redis are used to process Cloudinary image deletion asynchronously.
+
+Instead of performing external image deletion operations during the main API request, jobs are added to a queue and processed by dedicated workers.
+
+This keeps the request-response cycle independent of background processing.
+
+## 🐳 Getting Started
+
+### Prerequisites
+
+- Node.js
+- Docker and Docker Compose
+- PostgreSQL
+- Redis
+
+### Installation
+
+1. Clone the repository:
+
+```bash
+git clone <your-repository-url>
+cd OpsPilot
+```
+
+2. Install dependencies:
+
+```bash
+npm install
+```
+
+3. Configure environment variables:
+
+Create a `.env` file and configure the required credentials:
+
+```env
+PORT=
+NODE_ENV=
+
+DATABASE_URL=
+
+JWT_SECRET=
+JWT_ACCESS_EXPIRES_IN=
+
+REDIS_URL=
+
+GOOGLE_CLIENT_ID=
+
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+```
+
+4. Start PostgreSQL and Redis using Docker Compose:
+
+```bash
+docker compose up -d
+```
+
+5. Run the application using your configured npm development script:
+
+```bash
+npm run dev
+```
+
+## 📌 Future Improvements
+
+- Automated testing.
+- Enhanced logging and observability.
+
+---
+
+**OpsPilot** — Building reliable backend systems for operational workflows.
